@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Echo Show 8 Home</title>
+  <style>
+    :root {
+      --bg-base: #070d19;
+      --card-bg: rgba(20, 31, 52, 0.42);
+      --card-border: rgba(255, 255, 255, 0.11);
+      --divider: rgba(255, 255, 255, 0.055);
+      --text-main: #f4f7fc;
+      --text-sub: #95a4be;
+      --text-dim: #687792;
+      --pill-bg: rgba(34, 197, 94, 0.14);
+      --pill-dot: #34d399;
+      --rain: #60a5fa;
+      --warm: #fbbf24;
+      --dim-opacity: 1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "Hiragino Sans", "Noto Sans JP", sans-serif;
+      user-select: none;
+    }
+
+    /* Ambient dark-navy radial blobs matching reference */
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::before {
+      width: 58vw;
+      height: 58vw;
+      top: -18vw;
+      right: -10vw;
+      background: radial-gradient(circle, rgba(26, 46, 84, 0.55) 0%, rgba(12, 22, 42, 0.18) 55%, transparent 75%);
+    }
+
+    body::after {
+      width: 48vw;
+      height: 48vw;
+      bottom: -22vw;
+      left: -12vw;
+      background: radial-gradient(circle, rgba(22, 40, 76, 0.48) 0%, rgba(10, 18, 35, 0.15) 55%, transparent 75%);
+    }
+
+    body.night-dim {
+      --dim-opacity: 0.72;
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      padding: 34px 58px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      opacity: var(--dim-opacity);
+      transition: opacity 0.6s ease, transform 1.2s ease;
+    }
+
+    /* ===== Top Frameless Hero ===== */
+    .hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      min-height: 158px;
+    }
+
+    .hero-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .clock-time {
+      font-size: clamp(86px, 10.6vw, 134px);
+      font-weight: 250;
+      line-height: 0.94;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+    }
+
+    .clock-date {
+      font-size: clamp(20px, 2.1vw, 27px);
+      font-weight: 400;
+      color: var(--text-sub);
+      letter-spacing: 0.015em;
+      padding-left: 4px;
+    }
+
+    .hero-right {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      cursor: pointer;
+    }
+
+    .hero-temp-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .hero-temp {
+      font-size: clamp(72px, 8.6vw, 112px);
+      font-weight: 250;
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+    }
+
+    .hero-cond {
+      font-size: clamp(19px, 2vw, 25px);
+      font-weight: 400;
+      color: var(--text-sub);
+    }
+
+    .hero-icon {
+      width: clamp(104px, 11.5vw, 146px);
+      height: clamp(104px, 11.5vw, 146px);
+      flex-shrink: 0;
+      filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.35));
+    }
+
+    /* ===== Glass Cards ===== */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    /* ===== Middle Forecast Card ===== */
+    .forecast-card {
+      padding: 20px 26px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .forecast-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .forecast-title {
+      font-size: clamp(20px, 2vw, 26px);
+      font-weight: 450;
+      color: var(--text-main);
+      letter-spacing: 0.01em;
+    }
+
+    .forecast-meta {
+      font-size: 14px;
+      color: var(--text-dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .forecast-row {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      align-items: center;
+    }
+
+    .forecast-row.cols-12 {
+      grid-template-columns: repeat(12, 1fr);
+    }
+
+    .f-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 4px 2px;
+      position: relative;
+    }
+
+    .f-slot:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 10%;
+      bottom: 10%;
+      width: 1px;
+      background: var(--divider);
+    }
+
+    .f-time {
+      font-size: clamp(15px, 1.5vw, 19px);
+      font-weight: 400;
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .forecast-row.cols-12 .f-time {
+      font-size: 14px;
+    }
+
+    .f-icon {
+      width: clamp(42px, 4.4vw, 56px);
+      height: clamp(42px, 4.4vw, 56px);
+    }
+
+    .forecast-row.cols-12 .f-icon {
+      width: 38px;
+      height: 38px;
+    }
+
+    .f-temp {
+      font-size: clamp(22px, 2.2vw, 29px);
+      font-weight: 450;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .forecast-row.cols-12 .f-temp {
+      font-size: 20px;
+    }
+
+    .f-pop {
+      font-size: 13px;
+      color: var(--rain);
+      min-height: 16px;
+      font-variant-numeric: tabular-nums;
+      margin-top: -6px;
+    }
+
+    .f-pop.empty {
+      opacity: 0;
+    }
+
+    /* ===== Bottom Two Cards ===== */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .info-card {
+      padding: 20px 26px 22px;
+      min-height: 148px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .info-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .info-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: clamp(19px, 1.9vw, 24px);
+      font-weight: 450;
+      color: var(--text-main);
+    }
+
+    .info-label svg {
+      width: 24px;
+      height: 24px;
+      color: var(--text-sub);
+      flex-shrink: 0;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      color: var(--text-main);
+      font-size: clamp(15px, 1.5vw, 19px);
+      font-weight: 450;
+    }
+
+    .status-badge .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--pill-dot);
+    }
+
+    .status-badge.rainy {
+      background: rgba(56, 189, 248, 0.16);
+    }
+
+    .status-badge.rainy .dot {
+      background: #38bdf8;
+    }
+
+    .info-body-right {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 8px;
+    }
+
+    .info-sub-meta {
+      font-size: 16px;
+      color: var(--text-sub);
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .big-value {
+      font-size: clamp(44px, 5vw, 62px);
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+    }
+
+    .big-value .sep {
+      color: var(--text-dim);
+      font-size: 0.7em;
+      margin: 0 4px;
+    }
+
+    .big-value .lo {
+      color: var(--text-sub);
+    }
+
+    .room-body {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      margin-top: 10px;
+    }
+
+    .humidity-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .humidity-val {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: clamp(22px, 2.2vw, 28px);
+      font-weight: 450;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .humidity-val svg {
+      width: 20px;
+      height: 20px;
+      color: #60a5fa;
+    }
+
+    .humidity-lbl {
+      font-size: 15px;
+      color: var(--text-sub);
+    }
+
+    /* ===== Bottom Dock (3 circular buttons) ===== */
+    .dock {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding-top: 2px;
+    }
+
+    .dock-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-sub);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
+    }
+
+    .dock-btn svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .dock-btn.active {
+      background: rgba(96, 165, 250, 0.22);
+      border-color: rgba(147, 197, 253, 0.45);
+      color: var(--text-main);
+      box-shadow: 0 0 0 6px rgba(96, 165, 250, 0.09);
+    }
+
+    .dock-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* ===== Minimal Clock View Mode ===== */
+    body.clock-only .forecast-card,
+    body.clock-only .bottom-grid {
+      display: none;
+    }
+
+    body.clock-only .hero {
+      flex: 1;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 28px;
+    }
+
+    body.clock-only .hero-left {
+      align-items: center;
+    }
+
+    body.clock-only .clock-time {
+      font-size: clamp(130px, 18vw, 220px);
+    }
+
+    body.clock-only .clock-date {
+      font-size: clamp(26px, 3vw, 36px);
+      padding-left: 0;
+    }
+
+    body.clock-only .hero-temp-col {
+      align-items: center;
+    }
+
+    /* ===== Settings Modal ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 16, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: min(680px, 100%);
+      background: #10192b;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 24px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-head h2 {
+      font-size: 20px;
+      font-weight: 500;
+    }
+
+    .pill-btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .pill-btn.active {
+      background: rgba(96, 165, 250, 0.24);
+      border-color: rgba(147, 197, 253, 0.55);
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .search-row input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: var(--text-main);
+      font-size: 16px;
+    }
+
+    .toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .modal-msg {
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    @media (max-width: 900px) {
+      .shell {
+        padding: 18px 20px 14px;
+        gap: 14px;
+      }
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+      .forecast-row {
+        grid-template-columns: repeat(4, 1fr);
+        row-gap: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="shell">
+    <!-- Top Frameless Hero -->
+    <header class="hero">
+      <div class="hero-left">
+        <div class="clock-time" id="clockTime">--:--</div>
+        <div class="clock-date" id="clockDate">--</div>
+      </div>
+
+      <div class="hero-right" id="weatherHeroBtn" title="タップして地域設定">
+        <div class="hero-temp-col">
+          <div class="hero-temp" id="tempNow">--°</div>
+          <div class="hero-cond" id="weatherCond">読み込み中...</div>
+        </div>
+        <div class="hero-icon" id="heroIcon" aria-hidden="true"></div>
+      </div>
+    </header>
+
+    <!-- Middle Forecast Card -->
+    <section class="card forecast-card">
+      <div class="forecast-head">
+        <div class="forecast-title" id="forecastTitle">Next 12 hours</div>
+        <div class="forecast-meta" id="forecastMeta">--</div>
+      </div>
+      <div class="forecast-row" id="forecastRow"></div>
+    </section>
+
+    <!-- Bottom Two Glass Cards -->
+    <section class="bottom-grid">
+      <div class="card info-card">
+        <div class="info-head">
+          <div class="info-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+            </svg>
+            <span id="leftCardTitle">Today</span>
+          </div>
+          <div class="status-badge" id="rainBadge">
+            <span class="dot"></span>
+            <span id="rainBadgeText">降水 --%</span>
+          </div>
+        </div>
+        <div class="info-body-right">
+          <div class="info-sub-meta" id="sunTimes">日の出 --:--<br>日の入 --:--</div>
+          <div class="big-value">
+            <span id="tempHi">--°</span><span class="sep">/</span><span class="lo" id="tempLo">--°</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card info-card">
+        <div class="info-head">
+          <div class="info-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5L12 3l9 7.5"/>
+              <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>
+            </svg>
+            <span id="cityLabel">東京</span>
+          </div>
+          <div class="forecast-meta" id="windLabel">風 -- m/s</div>
+        </div>
+        <div class="room-body">
+          <div class="big-value" id="feelsVal">--.-°</div>
+          <div class="humidity-block">
+            <div class="humidity-val">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+              </svg>
+              <span id="humidityVal">--%</span>
+            </div>
+            <div class="humidity-lbl" id="humidityLbl">湿度 / 体感気温</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom 3-Button Circular Dock -->
+    <nav class="dock" aria-label="表示切替">
+      <button class="dock-btn active" id="dockHome" type="button" title="ホーム表示">
+        <svg viewBox="0 0 24 24" fill="none">
+          <circle cx="15" cy="9" r="3.4" fill="#fbbf24"/>
+          <path d="M7.5 18.5h9a3.5 3.5 0 0 0 .4-6.98A4.8 4.8 0 0 0 7.6 10.7a3.4 3.4 0 0 0-.1 7.8Z" fill="#e2e8f0"/>
+        </svg>
+      </button>
+      <button class="dock-btn" id="dockClock" type="button" title="大時計表示">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/>
+          <polyline points="12 7 12 12 15.5 14"/>
+        </svg>
+      </button>
+      <button class="dock-btn" id="dockSettings" type="button" title="設定">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="設定">
+      <div class="modal-head">
+        <h2>設定（Echo Show ブラウザ内のみ保存）</h2>
+        <button class="pill-btn" id="closeModalBtn" type="button">閉じる</button>
+      </div>
+
+      <div class="preset-grid" id="presetGrid"></div>
+
+      <div class="search-row">
+        <input type="text" id="citySearchInput" placeholder="都市名で検索（例: 横浜、京都、金沢、那覇）" />
+        <button class="pill-btn" id="citySearchBtn" type="button">検索して適用</button>
+      </div>
+
+      <div class="toggle-row">
+        <button class="pill-btn" id="toggleRangeBtn" type="button">予報: 12時間 (8枠)</button>
+        <button class="pill-btn" id="toggleLangBtn" type="button">表記: 日本語</button>
+        <button class="pill-btn" id="toggleNightBtn" type="button">夜間暗め (22-6時): ON</button>
+        <button class="pill-btn" id="manualRefreshBtn" type="button">今すぐ更新</button>
+      </div>
+
+      <div class="modal-msg" id="modalMsg">地域設定はこの端末の localStorage にのみ保存されます。</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "echo_show8_home_v2";
+      const PRESETS = [
+        { name: "東京", en: "Tokyo", lat: 35.6762, lon: 139.6503 },
+        { name: "横浜", en: "Yokohama", lat: 35.4437, lon: 139.6380 },
+        { name: "大阪", en: "Osaka", lat: 34.6937, lon: 135.5023 },
+        { name: "名古屋", en: "Nagoya", lat: 35.1815, lon: 136.9066 },
+        { name: "札幌", en: "Sapporo", lat: 43.0618, lon: 141.3545 },
+        { name: "仙台", en: "Sendai", lat: 38.2682, lon: 140.8694 },
+        { name: "広島", en: "Hiroshima", lat: 34.3853, lon: 132.4553 },
+        { name: "福岡", en: "Fukuoka", lat: 33.5902, lon: 130.4017 }
+      ];
+
+      // rangeMode: "12h_8" (12時間・すっきり8枠), "12h_12" (12時間・1時間毎12枠), "24h_8" (24時間・3時間毎8枠)
+      const DEFAULT_STATE = {
+        city: PRESETS[0],
+        rangeMode: "12h_8",
+        lang: "ja",
+        autoNightDim: true,
+        clockOnly: false
+      };
+
+      function loadState() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          if (saved && saved.city && typeof saved.city.lat === "number") {
+            return Object.assign({}, DEFAULT_STATE, saved);
+          }
+        } catch (_) {}
+        return Object.assign({}, DEFAULT_STATE);
+      }
+
+      const state = loadState();
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      }
+
+      const DOW_JA = ["日", "月", "火", "水", "木", "金", "土"];
+      const DOW_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      const MON_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+      function wmoInfo(code, isNight) {
+        const ja = state.lang === "ja";
+        if (code === 0) return { label: ja ? (isNight ? "快晴" : "晴れ") : "Clear", kind: isNight ? "moon" : "sun" };
+        if (code === 1) return { label: ja ? "おおむね晴れ" : "Mostly clear", kind: isNight ? "moon-cloud" : "sun-cloud" };
+        if (code === 2) return { label: ja ? "晴れ時々くもり" : "Partly cloudy", kind: isNight ? "moon-cloud" : "sun-cloud" };
+        if (code === 3) return { label: ja ? "くもり" : "Cloudy", kind: isNight ? "dark-cloud" : "cloud" };
+        if (code === 45 || code === 48) return { label: ja ? "霧" : "Foggy", kind: "dark-cloud" };
+        if ((code >= 51 && code <= 57) || (code >= 61 && code <= 65) || (code >= 80 && code <= 82)) {
+          return { label: ja ? (code >= 63 || code >= 81 ? "強い雨" : "雨") : "Rain", kind: "rain" };
+        }
+        if ((code >= 66 && code <= 77) || code === 85 || code === 86) {
+          return { label: ja ? "雪" : "Snow", kind: "snow" };
+        }
+        if (code >= 95) return { label: ja ? "雷雨" : "Thunderstorm", kind: "thunder" };
+        return { label: ja ? "くもり" : "Cloudy", kind: "cloud" };
+      }
+
+      let svgSeq = 0;
+      function weatherSvg(kind) {
+        const uid = ++svgSeq;
+        const sunGrad = `<linearGradient id="sg${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient>`;
+        const cloudLight = `<linearGradient id="cl${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#b8c5d9"/></linearGradient>`;
+        const cloudDark = `<linearGradient id="cd${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7c8da8"/><stop offset="100%" stop-color="#475569"/></linearGradient>`;
+        const moonGrad = `<linearGradient id="mg${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e2e8f0"/><stop offset="100%" stop-color="#94a3b8"/></linearGradient>`;
+
+        if (kind === "sun") {
+          return `<svg viewBox="0 0 64 64" fill="none"><defs>${sunGrad}</defs><circle cx="32" cy="32" r="14" fill="url(#sg${uid})"/><g stroke="#fbbf24" stroke-width="3.6" stroke-linecap="round"><line x1="32" y1="6" x2="32" y2="12"/><line x1="32" y1="52" x2="32" y2="58"/><line x1="6" y1="32" x2="12" y2="32"/><line x1="52" y1="32" x2="58" y2="32"/><line x1="13.6" y1="13.6" x2="17.8" y2="17.8"/><line x1="46.2" y1="46.2" x2="50.4" y2="50.4"/><line x1="50.4" y1="13.6" x2="46.2" y2="17.8"/><line x1="17.8" y1="46.2" x2="13.6" y2="50.4"/></g></svg>`;
+        }
+        if (kind === "moon") {
+          return `<svg viewBox="0 0 64 64" fill="none"><defs>${moonGrad}</defs><path d="M44 40.5A17.5 17.5 0 0 1 23.5 20a17.5 17.5 0 1 0 20.5 20.5Z" fill="url(#mg${uid})"/></svg>`;
+        }
+        if (kind === "sun-cloud") {
+          return `<svg viewBox="0 0 64 64" fill="none"><defs>${sunGrad}${cloudLight}</defs><circle cx="39" cy="24" r="11.5" fill="url(#sg${uid})"/><g stroke="#fbbf24" stroke-width="3" stroke-linecap="round"><line x1="39" y1="5" x2="39" y2="9"/><line x1="58" y1="24" x2="54" y2="24"/><line x1="52.4" y1="10.6" x2="49.5" y2="13.5"/><line x1="25.6" y1="10.6" x2="28.5" y2="13.5"/><line x1="52.4" y1="37.4" x2="49.5" y2="34.5"/></g><path d="M16 50h30a11 11 0 0 0 1.4-21.9A15 15 0 0 0 18.8 25 11.5 11.5 0 0 0 16 50Z" fill="url(#cl${uid})"/></svg>`;
+        }
+        if (kind === "moon-cloud") {
+          return `<svg viewBox="0 0 64 64" fill="none"><defs>${moonGrad}${cloudDark}</defs><path d="M48 31A12 12 0 0 1 34 17a12 12 0 1 0 14 14Z" fill="url(#mg${uid})"/><path d="M16 50h30a10.5 10.5 0 0 0 1.3-20.9A14.5 14.5 0 0 0 19.5 26 11 11 0 0 0 16 50Z" fill="url(#cd${uid})"/></svg>`;
+        }
+        if (kind === "dark-cloud") {
+          return `<svg viewBox="0 0 64 64" fill="none"><defs>${cloudDark}</defs><path d="M16 48h32a11 11 0 0 0 1.4-21.9A15 15 0 0 0 20.5 22 11.5 11.5 0 0 0 16 48Z" fill="url(#cd${uid})"/></svg>`;
+        }
+        if (kind === "rain") {
+          return `<svg viewBox="0 0 64 64" fill="none"><defs>${cloudDark}</defs><path d="M16 40h32a10 10 0 0 0 1.3-19.9A14 14 0 0 0 20.5 17 10.5 10.5 0 0 0 16 40Z" fill="url(#cd${uid})"/><g stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"><line x1="22" y1="46" x2="19" y2="55"/><line x1="33" y1="46" x2="30" y2="57"/><line x1="44" y1="46" x2="41" y2="55"/></g></svg>`;
+        }
+        if (kind === "snow") {
+          return `<svg viewBox="0 0 64 64" fill="none"><defs>${cloudLight}</defs><path d="M16 40h32a10 10 0 0 0 1.3-19.9A14 14 0 0 0 20.5 17 10.5 10.5 0 0 0 16 40Z" fill="url(#cl${uid})"/><g fill="#e0f2fe"><circle cx="22" cy="49" r="2.8"/><circle cx="33" cy="53" r="2.8"/><circle cx="44" cy="49" r="2.8"/></g></svg>`;
+        }
+        if (kind === "thunder") {
+          return `<svg viewBox="0 0 64 64" fill="none"><defs>${cloudDark}</defs><path d="M16 39h32a10 10 0 0 0 1.3-19.9A14 14 0 0 0 20.5 16 10.5 10.5 0 0 0 16 39Z" fill="url(#cd${uid})"/><polygon points="34,37 25,49 32,49 29,59 41,45 34,45" fill="#fbbf24"/></svg>`;
+        }
+        return `<svg viewBox="0 0 64 64" fill="none"><defs>${cloudLight}</defs><path d="M16 48h32a11 11 0 0 0 1.4-21.9A15 15 0 0 0 20.5 22 11.5 11.5 0 0 0 16 48Z" fill="url(#cl${uid})"/></svg>`;
+      }
+
+      function updateClock() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        document.getElementById("clockTime").textContent = `${hh}:${mm}`;
+
+        if (state.lang === "en") {
+          document.getElementById("clockDate").textContent =
+            `${DOW_EN[now.getDay()]}, ${MON_EN[now.getMonth()]} ${now.getDate()}`;
+        } else {
+          document.getElementById("clockDate").textContent =
+            `${now.getMonth() + 1}月${now.getDate()}日（${DOW_JA[now.getDay()]}）`;
+        }
+
+        const isNight = now.getHours() >= 22 || now.getHours() < 6;
+        document.body.classList.toggle("night-dim", Boolean(state.autoNightDim && isNight));
+      }
+
+      function applyViewMode() {
+        document.body.classList.toggle("clock-only", Boolean(state.clockOnly));
+        document.getElementById("dockHome").classList.toggle("active", !state.clockOnly);
+        document.getElementById("dockClock").classList.toggle("active", Boolean(state.clockOnly));
+      }
+
+      let lastWeatherData = null;
+
+      function renderWeather(data) {
+        if (!data) return;
+        const ja = state.lang === "ja";
+        const cur = data.current;
+        const curInfo = wmoInfo(cur.weather_code, cur.is_day === 0);
+
+        document.getElementById("tempNow").textContent = `${Math.round(cur.temperature_2m)}°`;
+        document.getElementById("weatherCond").textContent = curInfo.label;
+        document.getElementById("heroIcon").innerHTML = weatherSvg(curInfo.kind);
+
+        // Forecast slots
+        const times = data.hourly.time || [];
+        const nowDate = new Date();
+        const pad2 = (n) => String(n).padStart(2, "0");
+        const curKey = `${nowDate.getFullYear()}-${pad2(nowDate.getMonth() + 1)}-${pad2(nowDate.getDate())}T${pad2(nowDate.getHours())}:00`;
+        let startIdx = times.indexOf(curKey);
+        if (startIdx < 0) {
+          const nowMs = nowDate.getTime();
+          startIdx = times.findIndex((t) => new Date(t).getTime() >= nowMs - 3600000);
+          if (startIdx < 0) startIdx = 0;
+        }
+
+        let offsets;
+        let titleText;
+        let use12Cols = false;
+        if (state.rangeMode === "12h_12") {
+          offsets = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+          titleText = ja ? "これから12時間" : "Next 12 hours";
+          use12Cols = true;
+        } else if (state.rangeMode === "24h_8") {
+          offsets = [0, 3, 6, 9, 12, 15, 18, 21];
+          titleText = ja ? "これから24時間" : "Next 24 hours";
+        } else {
+          // 12時間変化を美しい8枠で表示（現在〜+12h）
+          offsets = [0, 1, 2, 4, 6, 8, 10, 12];
+          titleText = ja ? "これから12時間" : "Next 12 hours";
+        }
+
+        document.getElementById("forecastTitle").textContent = titleText;
+        const rowEl = document.getElementById("forecastRow");
+        rowEl.classList.toggle("cols-12", use12Cols);
+
+        const slots = [];
+        for (const off of offsets) {
+          const idx = startIdx + off;
+          if (idx >= times.length) continue;
+          const tStr = times[idx];
+          const hh = tStr.slice(11, 13);
+          const code = data.hourly.weather_code[idx];
+          const isNight = data.hourly.is_day ? data.hourly.is_day[idx] === 0 : false;
+          const pop = Math.round(data.hourly.precipitation_probability[idx] || 0);
+          slots.push({
+            time: `${hh}:00`,
+            temp: Math.round(data.hourly.temperature_2m[idx]),
+            pop,
+            icon: wmoInfo(code, isNight).kind
+          });
+        }
+
+        rowEl.innerHTML = slots.map((s) => `
+          <div class="f-slot">
+            <div class="f-time">${s.time}</div>
+            <div class="f-icon">${weatherSvg(s.icon)}</div>
+            <div class="f-temp">${s.temp}°</div>
+            <div class="f-pop${s.pop < 20 ? " empty" : ""}">${s.pop}%</div>
+          </div>
+        `).join("");
+
+        // Bottom Left Card: Today Hi/Lo + Rain chance + Sunrise/Sunset
+        const maxPop12 = Math.max(
+          ...data.hourly.precipitation_probability.slice(startIdx, startIdx + 12).map((v) => Math.round(v || 0)),
+          0
+        );
+        document.getElementById("leftCardTitle").textContent = ja ? "今日の予報" : "Today";
+        const badge = document.getElementById("rainBadge");
+        badge.classList.toggle("rainy", maxPop12 >= 40);
+        document.getElementById("rainBadgeText").textContent =
+          ja ? (maxPop12 >= 40 ? `傘推奨 ${maxPop12}%` : `降水 ${maxPop12}%`) : `Rain ${maxPop12}%`;
+
+        document.getElementById("tempHi").textContent = `${Math.round(data.daily.temperature_2m_max[0])}°`;
+        document.getElementById("tempLo").textContent = `${Math.round(data.daily.temperature_2m_min[0])}°`;
+        const sr = (data.daily.sunrise && data.daily.sunrise[0]) ? data.daily.sunrise[0].slice(11, 16) : "--:--";
+        const ss = (data.daily.sunset && data.daily.sunset[0]) ? data.daily.sunset[0].slice(11, 16) : "--:--";
+        document.getElementById("sunTimes").innerHTML =
+          ja ? `日の出 ${sr}<br>日の入 ${ss}` : `Sunrise ${sr}<br>Sunset ${ss}`;
+
+        // Bottom Right Card: Feels Like & Humidity (mirrors Room card layout)
+        document.getElementById("cityLabel").textContent = ja ? state.city.name : (state.city.en || state.city.name);
+        document.getElementById("feelsVal").textContent = `${Number(cur.apparent_temperature).toFixed(1)}°`;
+        document.getElementById("humidityVal").textContent = `${Math.round(cur.relative_humidity_2m)}%`;
+        document.getElementById("humidityLbl").textContent = ja ? "湿度 / 体感" : "Humidity";
+        const wind = cur.wind_speed_10m != null ? Number(cur.wind_speed_10m).toFixed(1) : "--";
+        document.getElementById("windLabel").textContent = ja ? `風 ${wind} m/s` : `Wind ${wind} m/s`;
+
+        const t = new Date();
+        document.getElementById("forecastMeta").textContent =
+          `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")} ${ja ? "更新" : "updated"}`;
+      }
+
+      async function fetchWeather() {
+        const { lat, lon } = state.city;
+        const url =
+          `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}` +
+          `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m` +
+          `&hourly=temperature_2m,precipitation_probability,weather_code,is_day` +
+          `&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset` +
+          `&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=2`;
+
+        try {
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          lastWeatherData = await res.json();
+          renderWeather(lastWeatherData);
+        } catch (_) {
+          document.getElementById("forecastMeta").textContent = "通信待機中";
+        }
+      }
+
+      // Subtle 1px anti-burn-in shift every 5 min
+      let shiftIdx = 0;
+      function gentleShift() {
+        const pts = [[0, 0], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
+        shiftIdx = (shiftIdx + 1) % pts.length;
+        const [dx, dy] = pts[shiftIdx];
+        document.getElementById("shell").style.transform = `translate(${dx}px, ${dy}px)`;
+      }
+
+      // Modal & Controls
+      const backdrop = document.getElementById("modalBackdrop");
+      const presetGrid = document.getElementById("presetGrid");
+      const modalMsg = document.getElementById("modalMsg");
+
+      function rangeLabel() {
+        if (state.rangeMode === "12h_12") return "予報: 12時間 (1時間毎)";
+        if (state.rangeMode === "24h_8") return "予報: 24時間 (3時間毎)";
+        return "予報: 12時間 (すっきり8枠)";
+      }
+
+      function renderModal() {
+        presetGrid.innerHTML = PRESETS.map((c, idx) => `
+          <button class="pill-btn${state.city.name === c.name ? " active" : ""}" data-idx="${idx}" type="button">${c.name}</button>
+        `).join("");
+        document.getElementById("toggleRangeBtn").textContent = rangeLabel();
+        document.getElementById("toggleLangBtn").textContent = `表記: ${state.lang === "ja" ? "日本語" : "English"}`;
+        document.getElementById("toggleNightBtn").textContent = `夜間暗め (22-6時): ${state.autoNightDim ? "ON" : "OFF"}`;
+      }
+
+      function openModal() {
+        renderModal();
+        modalMsg.textContent = "地域設定はこの端末の localStorage にのみ保存されます。";
+        backdrop.classList.add("open");
+      }
+
+      function closeModal() {
+        backdrop.classList.remove("open");
+      }
+
+      presetGrid.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-idx]");
+        if (!btn) return;
+        state.city = PRESETS[Number(btn.dataset.idx)];
+        saveState();
+        renderModal();
+        fetchWeather();
+        closeModal();
+      });
+
+      document.getElementById("citySearchBtn").addEventListener("click", async () => {
+        const q = document.getElementById("citySearchInput").value.trim();
+        if (!q) return;
+        modalMsg.textContent = "検索中...";
+        try {
+          const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=ja&format=json`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (!data.results || !data.results.length) {
+            modalMsg.textContent = `「${q}」が見つかりませんでした。`;
+            return;
+          }
+          const hit = data.results[0];
+          state.city = { name: hit.name, en: hit.name, lat: hit.latitude, lon: hit.longitude };
+          saveState();
+          renderModal();
+          fetchWeather();
+          closeModal();
+        } catch (_) {
+          modalMsg.textContent = "検索エラーが発生しました。";
+        }
+      });
+
+      document.getElementById("toggleRangeBtn").addEventListener("click", () => {
+        const order = ["12h_8", "12h_12", "24h_8"];
+        state.rangeMode = order[(order.indexOf(state.rangeMode) + 1) % order.length];
+        saveState();
+        renderModal();
+        renderWeather(lastWeatherData);
+      });
+
+      document.getElementById("toggleLangBtn").addEventListener("click", () => {
+        state.lang = state.lang === "ja" ? "en" : "ja";
+        saveState();
+        renderModal();
+        updateClock();
+        renderWeather(lastWeatherData);
+      });
+
+      document.getElementById("toggleNightBtn").addEventListener("click", () => {
+        state.autoNightDim = !state.autoNightDim;
+        saveState();
+        renderModal();
+        updateClock();
+      });
+
+      document.getElementById("manualRefreshBtn").addEventListener("click", () => {
+        fetchWeather();
+        closeModal();
+      });
+
+      document.getElementById("dockHome").addEventListener("click", () => {
+        state.clockOnly = false;
+        saveState();
+        applyViewMode();
+      });
+
+      document.getElementById("dockClock").addEventListener("click", () => {
+        state.clockOnly = true;
+        saveState();
+        applyViewMode();
+      });
+
+      document.getElementById("dockSettings").addEventListener("click", openModal);
+      document.getElementById("weatherHeroBtn").addEventListener("click", openModal);
+      document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+      backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
+
+      applyViewMode();
+      updateClock();
+      fetchWeather();
+      setInterval(updateClock, 1000);
+      setInterval(fetchWeather, 15 * 60 * 1000);
+      setInterval(gentleShift, 5 * 60 * 1000);
+    })();
+  </script>
+</body>
+</html>
